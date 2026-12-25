@@ -1,89 +1,154 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Compass, Sun, Moon, FileText, Menu, Volume2, VolumeX } from 'lucide-react';
-import MagneticButton from './MagneticButton';
-import Logo from './Logo';
+import { Terminal, Search, Compass, Sun, Moon, Menu } from 'lucide-react';
+import { NAV_ITEMS, PERSONAL_INFO } from '../data/portfolioData';
 
 export default function Navbar({
   theme,
-  onToggleTheme,
+  activeSection,
+  isSfxActive,
   isTouring,
+  onNavigate,
+  onOpenTerminal,
+  onToggleSfx,
+  onOpenCommandPalette,
   onToggleTour,
-  onStopTour,
-  onOpenResume,
-  onOpenMobileMenu,
-  isSoundPlaying,
-  onToggleSound
+  onToggleTheme,
+  onOpenMobileMenu
 }) {
-  const location = useLocation();
-  const currentPath = location.pathname.toLowerCase();
-
-  const navItems = [
-    { path: '/', label: '00 Opening', id: 'hero', aliases: ['/opening'] },
-    { path: '/identity', label: '01 Identity', id: 'identity', aliases: ['/about'] },
-    { path: '/showcase', label: '02 Showcase', id: 'showcase', aliases: ['/work', '/projects'] },
-    { path: '/craft', label: '03 Craft', id: 'craft', aliases: ['/skills', '/stack'] },
-    { path: '/dispatch', label: '04 Dispatch', id: 'dispatch', aliases: ['/contact'] }
-  ];
-
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-40 border-b backdrop-blur-xl transition-colors duration-300"
-      style={{ borderColor: 'var(--border)', background: 'var(--bg-surface)' }}
+      className="fixed top-0 left-0 right-0 z-40 border-b backdrop-blur-2xl"
+      style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}
     >
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-        <Link
-          to="/"
-          onClick={onStopTour}
-          className="flex items-center gap-2 sm:gap-2.5 text-left group min-w-0"
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <a
+          href="#hero"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('hero');
+          }}
+          className="flex items-center gap-2.5 min-w-0 group"
         >
-          <Logo />
-          <div className="leading-tight truncate">
-            <span className="font-bold text-xs sm:text-base block truncate">Rahul Vishwakarma</span>
-            <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider block transition-colors truncate" style={{ color: 'var(--accent)' }}>
-              Fresher · Full-Stack Dev
-            </span>
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center font-mono-tech font-bold text-sm shrink-0 border transition-transform group-hover:rotate-6 group-hover:scale-105"
+            style={{
+              background: 'var(--accent-soft)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--accent)'
+            }}
+          >
+            {PERSONAL_INFO.initials}
           </div>
-        </Link>
+          <div className="leading-tight min-w-0">
+            <div className="font-bold text-sm truncate">{PERSONAL_INFO.name}</div>
+            <div
+              className="font-mono-tech text-[10px] uppercase tracking-wider truncate"
+              style={{ color: 'var(--accent)' }}
+            >
+              {PERSONAL_INFO.tagline}
+            </div>
+          </div>
+        </a>
 
-        {/* Interactive React Router Pill Links */}
-        <nav className="hidden lg:flex items-center gap-1.5 text-xs font-mono">
-          {navItems.map((item) => {
-            const isActive = currentPath === item.path || item.aliases.includes(currentPath);
+        <nav
+          className="hidden lg:flex items-center gap-1 p-1 rounded-xl border"
+          style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)' }}
+          aria-label="Primary"
+        >
+          {NAV_ITEMS.map((item) => {
+            const active = activeSection === item.id;
             return (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={onStopTour}
-                className={`nav-pill-btn px-3 py-1.5 rounded-xl transition-all ${
-                  isActive ? 'accent-btn font-semibold shadow-sm' : ''
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                data-nav={item.id}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(item.id);
+                }}
+                className={`nav-pill px-3 py-1.5 rounded-lg text-xs font-mono-tech border border-transparent ${
+                  active ? 'active' : ''
                 }`}
-                style={isActive ? {} : { color: 'var(--text-muted)' }}
+                style={active ? undefined : { color: 'var(--text-muted)' }}
               >
-                {item.label}
-              </Link>
+                {item.num} {item.label}
+              </a>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Enhanced Auto Tour Button */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
-            id="autoTourBtn"
+            id="termBtn"
             type="button"
-            title={isTouring ? "Click to stop tour" : "Start automated showcase tour"}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleTour();
+            onClick={onOpenTerminal}
+            title="Open Developer Terminal (~)"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-[11px] font-mono-tech transition hover:scale-105"
+            style={{
+              borderColor: 'var(--border-strong)',
+              background: 'var(--accent-soft)',
+              color: 'var(--accent)'
             }}
-            className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono border transition-all ${
-              isTouring
-                ? 'accent-btn font-semibold shadow-lg scale-105'
-                : 'hover-lift'
-            }`}
+          >
+            <Terminal className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">~/</span>
+          </button>
+
+          <button
+            id="sfxBtn"
+            type="button"
+            onClick={onToggleSfx}
+            title="Toggle Theme-Adaptive SFX"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-[11px] font-mono-tech transition hover:scale-105"
+            style={{
+              borderColor: 'var(--border)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--text)'
+            }}
+          >
+            <span
+              id="eqBars"
+              className={`eq-bars ${isSfxActive ? '' : 'eq-paused'}`}
+            >
+              <span className="eq-bar" />
+              <span className="eq-bar" />
+              <span className="eq-bar" />
+            </span>
+            <span id="sfxLabel" className="hidden sm:inline">
+              {isSfxActive ? 'SFX' : 'Muted'}
+            </span>
+          </button>
+
+          <button
+            id="cmdBtn"
+            type="button"
+            onClick={onOpenCommandPalette}
+            title="Quick Jump (Ctrl+K)"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border text-[11px] font-mono-tech transition hover:opacity-80"
+            style={{
+              borderColor: 'var(--border)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--text-muted)'
+            }}
+          >
+            <Search className="w-3.5 h-3.5" />
+            <kbd className="text-[10px]">⌘K</kbd>
+          </button>
+
+          <button
+            id="tourBtn"
+            type="button"
+            onClick={onToggleTour}
+            aria-pressed={isTouring}
+            title="Opt-in Auto Tour"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border text-[11px] font-mono-tech transition hover:opacity-80"
             style={
               isTouring
-                ? {}
+                ? {
+                    borderColor: 'var(--accent)',
+                    background: 'var(--accent-soft)',
+                    color: 'var(--accent)'
+                  }
                 : {
                     borderColor: 'var(--border)',
                     background: 'var(--bg-elevated)',
@@ -91,80 +156,44 @@ export default function Navbar({
                   }
             }
           >
-            <Compass
-              className={`w-3.5 h-3.5 ${isTouring ? 'animate-spin' : ''}`}
-              style={isTouring ? {} : { color: 'var(--accent)' }}
-            />
-            <span>{isTouring ? 'Stop Tour' : 'Auto Tour'}</span>
-          </button>
-
-          {/* Interactive Sound FX Toggle */}
-          <button
-            id="ambientSoundBtn"
-            type="button"
-            title={isSoundPlaying ? 'Mute interactive sound effects' : 'Enable interactive sound effects'}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleSound();
-            }}
-            className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono border transition-all ${
-              isSoundPlaying ? 'border-[var(--accent)] font-semibold shadow-sm' : 'hover-lift'
-            }`}
-            style={{
-              borderColor: isSoundPlaying ? 'var(--accent)' : 'var(--border)',
-              background: 'var(--bg-elevated)',
-              color: isSoundPlaying ? 'var(--accent)' : 'var(--text-muted)'
-            }}
-          >
-            {isSoundPlaying ? (
-              <>
-                <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                <span>SFX On</span>
-              </>
-            ) : (
-              <>
-                <VolumeX className="w-3.5 h-3.5 opacity-70" />
-                <span>Muted</span>
-              </>
-            )}
+            <Compass className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            <span id="tourLabel" className="hidden xl:inline">
+              {isTouring ? 'Stop' : 'Tour'}
+            </span>
           </button>
 
           <button
-            id="themeToggleBtn"
+            id="themeBtn"
             type="button"
-            aria-label="Switch Theme"
             onClick={onToggleTheme}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-mono font-semibold border hover-lift"
-            style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)' }}
+            aria-label="Toggle Theme"
+            title="Switch Theme & Sound Character"
+            className="p-2 rounded-lg border transition hover:scale-105"
+            style={{
+              borderColor: 'var(--border)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--text)'
+            }}
           >
             {theme === 'dark' ? (
-              <Sun className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+              <Sun className="w-4 h-4" />
             ) : (
-              <Moon className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+              <Moon className="w-4 h-4" />
             )}
-            <span className="hidden min-[400px]:inline">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
           </button>
-
-          <MagneticButton
-            onClick={() => {
-              onStopTour();
-              onOpenResume();
-            }}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono font-semibold accent-btn"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            Resume
-          </MagneticButton>
 
           <button
             id="mobileMenuBtn"
             type="button"
-            aria-label="Open Menu"
             onClick={onOpenMobileMenu}
-            className="lg:hidden p-2 rounded-xl border active:scale-95 transition-transform"
-            style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)' }}
+            aria-label="Open menu"
+            className="lg:hidden p-2 rounded-lg border"
+            style={{
+              borderColor: 'var(--border)',
+              background: 'var(--bg-elevated)'
+            }}
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4 h-4" />
           </button>
         </div>
       </div>

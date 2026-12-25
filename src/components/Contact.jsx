@@ -13,7 +13,7 @@ import {
 import { PERSONAL_INFO } from '../data/portfolioData';
 
 const EMAILJS_CONFIG = {
-  serviceId: 'service_hya1f7g',
+  serviceId: 'service_g4pqz1w',
   templateId: 'template_1tlw63b',
   publicKey: 'oT_CuwLsQ7rDlQxLK',
   targetEmail: 'rahulvishwakarma13211@gmail.com'

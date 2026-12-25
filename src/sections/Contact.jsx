@@ -1,86 +1,70 @@
 import React, { useState } from 'react';
 import emailjs from '@emailjs/browser';
-import { Mail, Phone, Send, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
-import MagneticButton from '../components/MagneticButton';
+import { Phone, Send, ExternalLink, Loader2, Check, Copy } from 'lucide-react';
+import { GithubIcon, LinkedinIcon } from '../components/Icons';
+import { EMAILJS_CONFIG, PERSONAL_INFO } from '../data/portfolioData';
+import { playPulseBoom } from '../utils/sfx';
 
-const EMAILJS_CONFIG = {
-  serviceId: 'service_hya1f7g',
-  templateId: 'template_1tlw63b',
-  publicKey: 'oT_CuwLsQ7rDlQxLK',
-  targetEmail: 'rahulvishwakarma13211@gmail.com'
-};
-
-export default function Contact({ onShowToast }) {
-  const [copied, setCopied] = useState(false);
-  const [isSending, setIsSending] = useState(false);
-  const [statusMessage, setStatusMessage] = useState(null);
-  const [formData, setFormData] = useState({
+export default function Contact({ onCopyEmail, onShowToast }) {
+  const [form, setForm] = useState({
     name: '',
     email: '',
     subject: '',
     message: ''
   });
+  const [isSending, setIsSending] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState(null);
 
-  const email = EMAILJS_CONFIG.targetEmail;
-
-  const copyEmail = () => {
-    const notifySuccess = () => {
-      setCopied(true);
-      if (onShowToast) onShowToast('Email copied!');
-      setTimeout(() => setCopied(false), 2200);
-    };
-
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(email).then(notifySuccess).catch(() => {
-        fallbackCopy(email, notifySuccess);
-      });
-    } else {
-      fallbackCopy(email, notifySuccess);
-    }
-  };
-
-  const fallbackCopy = (text, onDone) => {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      onDone();
-    } catch {
-      if (onShowToast) onShowToast('Email copied!');
-    }
-    document.body.removeChild(ta);
+  const handleCopyClick = () => {
+    onCopyEmail();
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const { name, email: senderEmail, subject, message } = formData;
-    if (!name.trim() || !senderEmail.trim() || !subject.trim() || !message.trim()) {
-      if (onShowToast) onShowToast('Please fill all fields.');
+    const name = form.name.trim();
+    const email = form.email.trim();
+    const subject = form.subject.trim();
+    const message = form.message.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!name || !emailRegex.test(email) || !subject || !message) {
+      setStatus({
+        type: 'error',
+        text: 'Please fill all fields with a valid email address.'
+      });
       return;
     }
 
     setIsSending(true);
-    setStatusMessage(null);
+    setStatus(null);
 
     const sentAt = new Date();
     const formattedSentAt = sentAt.toLocaleString('en-IN', {
       dateStyle: 'full',
       timeStyle: 'long'
     });
+    const formattedTime = sentAt.toLocaleTimeString('en-IN', {
+      timeStyle: 'long'
+    });
 
     const templateParams = {
-      from_name: name.trim(),
-      from_email: senderEmail.trim(),
-      subject: subject.trim(),
-      message: `${message.trim()}\n\n---\nSent at: ${formattedSentAt}`,
+      from_name: name,
+      from_email: email,
+      reply_to: email,
+      subject,
+      message: `${message}\n\n---\nSent at: ${formattedSentAt}`,
       to_email: EMAILJS_CONFIG.targetEmail,
-      to_name: 'Rahul Vishwakarma',
+      to_name: PERSONAL_INFO.name,
       sent_at: formattedSentAt,
-      sent_iso: sentAt.toISOString()
+      sent_iso: sentAt.toISOString(),
+      sent_date: sentAt.toLocaleDateString('en-IN', {
+        dateStyle: 'full'
+      }),
+      time: formattedTime,
+      sent_time: formattedTime
     };
 
     try {
@@ -90,237 +74,320 @@ export default function Contact({ onShowToast }) {
         templateParams,
         { publicKey: EMAILJS_CONFIG.publicKey }
       );
-
-      setIsSending(false);
-      setFormData({ name: '', email: '', subject: '', message: '' });
-      setStatusMessage({
-        type: 'success',
-        text: 'Your message has been sent successfully to Rahul!'
-      });
-      if (onShowToast) onShowToast('✓ Message dispatched via EmailJS!');
     } catch (err) {
       console.error('EmailJS delivery error:', err);
       setIsSending(false);
-
       const mailtoUrl = `mailto:${EMAILJS_CONFIG.targetEmail}?subject=${encodeURIComponent(
         subject
-      )}&body=${encodeURIComponent(`From: ${name} (${senderEmail})\n\n${message}`)}`;
+      )}&body=${encodeURIComponent(`From: ${name} (${email})\n\n${message}`)}`;
 
-      setStatusMessage({
+      setStatus({
         type: 'fallback',
-        text: 'Direct send was interrupted. Click below to dispatch via your mail client:',
+        text: 'Could not send directly right now. Use your email app below to send instantly:',
         mailtoUrl
       });
-
-      if (onShowToast) onShowToast('EmailJS send failed. Mailto fallback ready.');
+      if (onShowToast) onShowToast('Mailto fallback ready.');
+      return;
     }
+
+    setIsSending(false);
+    setForm({ name: '', email: '', subject: '', message: '' });
+    setStatus({
+      type: 'success',
+      text: `Thanks, ${name}! Your message has been sent successfully.`
+    });
+    try {
+      playPulseBoom();
+    } catch {}
+    if (onShowToast) onShowToast('Message sent successfully!');
   };
 
+  const statusStyle =
+    status?.type === 'error'
+      ? { borderColor: '#ef4444', color: '#f87171' }
+      : status?.type === 'fallback'
+        ? { borderColor: '#f59e0b', color: '#fbbf24' }
+        : { borderColor: '#10b981', color: '#34d399' };
+
   return (
-    <section id="dispatch" className="relative z-10 py-12 sm:py-24 px-3 sm:px-6 md:px-8 max-w-6xl mx-auto scroll-mt-20 sm:scroll-mt-28">
-      <div className="atelier-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 md:p-10 grid lg:grid-cols-12 gap-5 sm:gap-10">
-        <div className="lg:col-span-5 space-y-3.5 sm:space-y-5">
-          <span className="font-mono text-[10px] sm:text-xs uppercase tracking-widest font-semibold" style={{ color: 'var(--accent)' }}>
-            04 / Direct Dispatch
+    <section
+      id="dispatch"
+      className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-24 scroll-mt-24 reveal"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
+        <div>
+          <span
+            className="font-mono-tech text-xs uppercase tracking-widest font-semibold"
+            style={{ color: 'var(--accent)' }}
+          >
+            04 / Dispatch
           </span>
-          <h2 className="text-xl min-[360px]:text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Start a conversation.</h2>
-          <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Fresher (2025 CSE) seeking entry-level Software Engineer, Frontend, and Full-Stack MERN roles across India or remote.
-          </p>
+          <h2 className="text-3xl sm:text-4xl font-bold mt-1.5 tracking-tight">
+            Let&apos;s build something solid.
+          </h2>
+        </div>
 
-          <div className="space-y-2 sm:space-y-2.5 pt-1">
-            <div
-              id="emailBox"
-              role="button"
-              tabIndex={0}
-              onClick={copyEmail}
-              className="email-copy-box cursor-pointer flex items-center justify-between gap-2 p-2 sm:p-3 rounded-xl border group transition-all"
-              style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)' }}
-            >
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <div
-                  className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0"
-                  style={{ borderColor: 'var(--border)', background: 'var(--bg-surface)' }}
-                >
-                  <Mail className="w-3.5 h-3.5 transition-transform group-hover:scale-110" style={{ color: 'var(--accent)' }} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[9px] uppercase font-mono tracking-wider font-semibold" style={{ color: 'var(--text-muted)' }}>
-                    Email
-                  </div>
-                  <div
-                    className="text-[10.5px] sm:text-xs font-mono font-medium truncate"
-                    title={email}
-                  >
-                    {email}
-                  </div>
-                </div>
-              </div>
+        <span
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-mono-tech w-max"
+          style={{
+            borderColor: 'rgba(16,185,129,0.4)',
+            background: 'rgba(16,185,129,0.1)',
+            color: '#34d399'
+          }}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 status-dot" />
+          Direct Inbox Connected
+        </span>
+      </div>
 
-              <button
-                id="copyEmailBtn"
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  copyEmail();
-                }}
-                className="px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono accent-btn font-semibold shrink-0 transition-all text-center shadow-sm"
-                style={copied ? { background: '#10b981' } : {}}
+      <div className="grid lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5 space-y-3">
+          <div className="glass-card rounded-2xl p-5 space-y-4">
+            <div>
+              <div
+                className="font-mono-tech text-[11px] uppercase tracking-wider"
+                style={{ color: 'var(--text-muted)' }}
               >
-                {copied ? '✓ Copied' : 'Copy'}
-              </button>
+                Direct Email
+              </div>
+              <div className="flex items-center justify-between gap-2 mt-1">
+                <span className="text-sm font-semibold truncate">
+                  {PERSONAL_INFO.email}
+                </span>
+                <button
+                  id="copyEmailBtn"
+                  type="button"
+                  onClick={handleCopyClick}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-mono-tech shrink-0 transition hover:opacity-80"
+                  style={
+                    copied
+                      ? {
+                          borderColor: 'rgba(16,185,129,0.5)',
+                          color: '#34d399',
+                          background: 'rgba(16,185,129,0.12)'
+                        }
+                      : {
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--accent)',
+                          background: 'var(--accent-soft)'
+                        }
+                  }
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3 h-3" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" /> Copy
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
-            <a
-              href="tel:+917879260763"
-              className="email-copy-box flex items-center gap-2 p-2 sm:p-3 rounded-xl border transition-all hover:opacity-90"
-              style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)' }}
+            <div
+              className="border-t pt-4"
+              style={{ borderColor: 'var(--border)' }}
             >
               <div
-                className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0"
-                style={{ borderColor: 'var(--border)', background: 'var(--bg-surface)' }}
+                className="font-mono-tech text-[11px] uppercase tracking-wider"
+                style={{ color: 'var(--text-muted)' }}
               >
-                <Phone className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                Phone
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[9px] uppercase font-mono tracking-wider font-semibold" style={{ color: 'var(--text-muted)' }}>
-                  Phone
-                </div>
-                <div className="text-[10.5px] sm:text-xs font-mono font-medium">
-                  +91 7879260763
-                </div>
+              <a
+                href={PERSONAL_INFO.phoneHref}
+                className="inline-flex items-center gap-2 mt-1 text-sm font-semibold hover:underline"
+              >
+                <Phone className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                {PERSONAL_INFO.phone}
+              </a>
+            </div>
+
+            <div
+              className="border-t pt-4"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div
+                className="font-mono-tech text-[11px] uppercase tracking-wider"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Location &amp; Status
               </div>
-            </a>
+              <p className="text-sm mt-1">{PERSONAL_INFO.location}</p>
+              <p className="text-xs font-mono-tech mt-0.5 text-emerald-400">
+                Open to full-time SDE / Frontend / Full-Stack roles
+              </p>
+            </div>
+          </div>
+
+          <div className="glass-card rounded-2xl p-5 flex items-center justify-between gap-3">
+            <div>
+              <div className="font-semibold text-sm">Profiles</div>
+              <div
+                className="text-xs font-mono-tech mt-0.5"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                GitHub &amp; LinkedIn
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <a
+                href={PERSONAL_INFO.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-2 rounded-xl border text-xs font-mono-tech inline-flex items-center gap-1.5 hover:opacity-80"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <GithubIcon className="w-3.5 h-3.5" /> GitHub
+              </a>
+              <a
+                href={PERSONAL_INFO.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-2 rounded-xl border text-xs font-mono-tech inline-flex items-center gap-1.5 hover:opacity-80"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <LinkedinIcon className="w-3.5 h-3.5" /> LinkedIn
+              </a>
+            </div>
           </div>
         </div>
 
-        <form id="contactForm" onSubmit={handleSubmit} className="lg:col-span-7 space-y-3 sm:space-y-4">
-          <div className="grid sm:grid-cols-2 gap-2.5 sm:gap-4">
-            <div className="group">
+        <form
+          id="contactForm"
+          onSubmit={handleSubmit}
+          noValidate
+          className="lg:col-span-7 glass-card rounded-3xl p-6 space-y-4"
+        >
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
               <label
-                htmlFor="senderName"
-                className="block font-mono text-[10px] sm:text-xs mb-1 transition-colors group-hover:text-[#e85d3f]"
+                htmlFor="cName"
+                className="block text-xs font-mono-tech mb-1.5"
                 style={{ color: 'var(--text-muted)' }}
               >
                 Your Name
               </label>
               <input
-                id="senderName"
+                id="cName"
                 type="text"
                 required
-                placeholder="Your Name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="interactive-input w-full px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl border text-sm sm:text-sm focus:outline-none transition-all"
-                style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)' }}
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="Recruiter / Hiring Manager"
+                className="v3-input w-full px-3.5 py-2.5 rounded-xl border bg-transparent text-sm"
+                style={{ borderColor: 'var(--border)' }}
               />
             </div>
 
-            <div className="group">
+            <div>
               <label
-                htmlFor="senderEmail"
-                className="block font-mono text-[10px] sm:text-xs mb-1 transition-colors group-hover:text-[#e85d3f]"
+                htmlFor="cEmail"
+                className="block text-xs font-mono-tech mb-1.5"
                 style={{ color: 'var(--text-muted)' }}
               >
-                Email Address
+                Your Email
               </label>
               <input
-                id="senderEmail"
+                id="cEmail"
                 type="email"
                 required
-                placeholder="name@company.com"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="interactive-input w-full px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl border text-sm sm:text-sm focus:outline-none transition-all"
-                style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)' }}
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                placeholder="you@company.com"
+                className="v3-input w-full px-3.5 py-2.5 rounded-xl border bg-transparent text-sm"
+                style={{ borderColor: 'var(--border)' }}
               />
             </div>
           </div>
 
-          <div className="group">
+          <div>
             <label
-              htmlFor="senderSubject"
-              className="block font-mono text-[10px] sm:text-xs mb-1 transition-colors group-hover:text-[#e85d3f]"
+              htmlFor="cSubject"
+              className="block text-xs font-mono-tech mb-1.5"
               style={{ color: 'var(--text-muted)' }}
             >
               Subject
             </label>
             <input
-              id="senderSubject"
+              id="cSubject"
               type="text"
               required
-              placeholder="Job Opportunity / Role"
-              value={formData.subject}
-              onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-              className="interactive-input w-full px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl border text-sm sm:text-sm focus:outline-none transition-all"
-              style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)' }}
+              value={form.subject}
+              onChange={(e) => setForm({ ...form, subject: e.target.value })}
+              placeholder="Frontend / Full-Stack Opportunity"
+              className="v3-input w-full px-3.5 py-2.5 rounded-xl border bg-transparent text-sm"
+              style={{ borderColor: 'var(--border)' }}
             />
           </div>
 
-          <div className="group">
+          <div>
             <label
-              htmlFor="senderMessage"
-              className="block font-mono text-[10px] sm:text-xs mb-1 transition-colors group-hover:text-[#e85d3f]"
+              htmlFor="cMsg"
+              className="block text-xs font-mono-tech mb-1.5"
               style={{ color: 'var(--text-muted)' }}
             >
               Message
             </label>
             <textarea
-              id="senderMessage"
-              rows="3"
+              id="cMsg"
+              rows={4}
               required
-              placeholder="Tell me about the opportunity..."
-              value={formData.message}
-              onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-              className="interactive-input w-full px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl border text-sm sm:text-sm focus:outline-none resize-none transition-all"
-              style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)' }}
+              value={form.message}
+              onChange={(e) => setForm({ ...form, message: e.target.value })}
+              placeholder="Share role details, timeline, or project idea..."
+              className="v3-input w-full px-3.5 py-2.5 rounded-xl border bg-transparent text-sm resize-none"
+              style={{ borderColor: 'var(--border)' }}
             />
           </div>
 
-          {statusMessage && (
+          {status && (
             <div
-              className={`p-3.5 sm:p-4 rounded-xl border text-xs sm:text-sm font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${statusMessage.type === 'success'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                }`}
+              id="formStatus"
+              role="status"
+              aria-live="polite"
+              className="text-xs font-mono-tech p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2"
+              style={statusStyle}
             >
-              <div className="flex items-center gap-2.5">
-                {statusMessage.type === 'success' ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                )}
-                <span>{statusMessage.text}</span>
-              </div>
-
-              {statusMessage.mailtoUrl && (
+              <span>{status.text}</span>
+              {status.mailtoUrl && (
                 <a
-                  href={statusMessage.mailtoUrl}
-                  className="w-full sm:w-auto text-center px-3.5 py-1.5 rounded-lg accent-btn font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
+                  href={status.mailtoUrl}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg accent-btn font-semibold text-[11px]"
                 >
-                  Send via Mail <ExternalLink className="w-3.5 h-3.5" />
+                  Open Mail <ExternalLink className="w-3 h-3" />
                 </a>
               )}
             </div>
           )}
 
-          <MagneticButton
-            type="submit"
-            disabled={isSending}
-            className="w-full py-3 sm:py-4 rounded-xl font-semibold text-xs sm:text-base accent-btn flex items-center justify-center gap-2.5 disabled:opacity-75 disabled:cursor-not-allowed shadow-md hover:shadow-lg transition-all"
-          >
-            {isSending ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Dispatching via EmailJS...</span>
-              </>
-            ) : (
-              <>
-                <Send className="w-4 h-4" />
-                <span>Dispatch Message</span>
-              </>
-            )}
-          </MagneticButton>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <span
+              className="text-[11px] font-mono-tech"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Delivered straight to Rahul&apos;s inbox.
+            </span>
+            <button
+              type="submit"
+              disabled={isSending}
+              className="accent-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-75 disabled:cursor-not-allowed"
+            >
+              {isSending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Sending…</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4" />
+                  <span>Send Dispatch</span>
+                </>
+              )}
+            </button>
+          </div>
         </form>
       </div>
     </section>

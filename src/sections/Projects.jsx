@@ -1,167 +1,288 @@
-import React, { useState } from 'react';
-import { Play, ExternalLink } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Play, RefreshCw, ExternalLink, Lock } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 
-export default function Projects() {
-  const [activeProjectId, setActiveProjectId] = useState('todo');
-  const [hoveredProjectId, setHoveredProjectId] = useState(null);
-  const [viewport, setViewport] = useState('desktop');
+const VIEWPORTS = [
+  { id: 'desktop', label: 'Desktop', maxWidth: '100%' },
+  { id: 'tablet', label: 'Tablet', maxWidth: '680px' },
+  { id: 'mobile', label: 'Mobile', maxWidth: '375px' }
+];
 
-  const activeProject = PROJECTS.find((p) => p.id === activeProjectId) || PROJECTS[0];
+export default function Projects({ onOpenCaseStudy, onShowToast }) {
+  const [activeId, setActiveId] = useState(PROJECTS[0].id);
+  const [viewport, setViewport] = useState('desktop');
+  const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const active = PROJECTS.find((p) => p.id === activeId) || PROJECTS[0];
+  const vpConfig = VIEWPORTS.find((v) => v.id === viewport) || VIEWPORTS[0];
+
+  useEffect(() => {
+    setLoading(true);
+    const timer = setTimeout(() => setLoading(false), 3000);
+    return () => clearTimeout(timer);
+  }, [activeId, reloadKey]);
+
+  const handleSelectProject = (id) => {
+    if (id !== activeId) {
+      setActiveId(id);
+    }
+  };
+
+  const handleReload = () => {
+    setReloadKey((k) => k + 1);
+    if (onShowToast) onShowToast('Reloading preview');
+  };
 
   return (
-    <section id="showcase" className="relative z-10 py-16 sm:py-24 px-3.5 sm:px-6 max-w-6xl mx-auto scroll-mt-20 sm:scroll-mt-24">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+    <section
+      id="showcase"
+      className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 scroll-mt-24 reveal"
+    >
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
-          <span className="font-mono text-xs uppercase tracking-widest font-semibold" style={{ color: 'var(--accent)' }}>
+          <span
+            className="font-mono-tech text-xs uppercase tracking-widest font-semibold"
+            style={{ color: 'var(--accent)' }}
+          >
             02 / Interactive Project Stage
           </span>
-          <h2 className="text-2xl sm:text-4xl font-bold mt-1.5">
-            Select or hover a build to run live.
+          <h2 className="text-3xl sm:text-4xl font-bold mt-1.5 tracking-tight">
+            Inspect live builds &amp; case studies.
           </h2>
         </div>
-        <p className="text-xs sm:text-sm max-w-md" style={{ color: 'var(--text-muted)' }}>
-          Hover or click any project on the left to immediately inspect and test its live verified deployment.
+        <p
+          className="text-xs sm:text-sm max-w-md"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Click any project to run it live, switch Desktop / Tablet / Mobile
+          viewports, or open its engineering <strong>Case Study</strong> drawer.
         </p>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
+      <div className="grid lg:grid-cols-12 gap-5 items-stretch">
         <div id="projectList" className="lg:col-span-5 flex flex-col gap-3">
           {PROJECTS.map((p) => {
-            const isActive = p.id === activeProjectId;
-            const isHovered = hoveredProjectId === p.id;
-            const isLit = isActive || isHovered;
-
+            const isActive = p.id === active.id;
             return (
-              <button
+              <div
                 key={p.id}
-                type="button"
-                onClick={() => setActiveProjectId(p.id)}
-                onMouseEnter={() => {
-                  setHoveredProjectId(p.id);
-                  setActiveProjectId(p.id);
-                }}
-                onMouseLeave={() => setHoveredProjectId(null)}
-                className={`group atelier-card rounded-2xl p-4 sm:p-5 text-left transition-all duration-300 cursor-pointer ${
-                  isLit ? 'translate-x-2 -translate-y-0.5 shadow-xl' : 'hover:translate-x-1'
+                className={`glass-card rounded-2xl p-5 transition-all ${
+                  isActive
+                    ? 'translate-x-1.5 shadow-xl'
+                    : 'hover:translate-x-1 opacity-90 hover:opacity-100'
                 }`}
                 style={{
-                  borderColor: isLit ? p.accent : 'var(--border)',
-                  boxShadow: isLit ? `0 14px 34px -10px ${p.accent}55` : undefined,
-                  background: isActive ? `${p.accent}14` : undefined
+                  borderColor: isActive ? p.accent : 'var(--border)',
+                  background: isActive ? `${p.accent}1a` : 'var(--card)'
                 }}
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-semibold" style={{ color: p.accent }}>
-                    {p.index} / {p.category}
-                  </span>
-                  <div
-                    className="w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300"
-                    style={{
-                      background: isLit ? p.accent : 'transparent',
-                      color: isLit ? '#ffffff' : 'var(--text-muted)'
-                    }}
-                  >
-                    <Play
-                      className={`w-3.5 h-3.5 transition-transform duration-300 ${
-                        isLit ? 'scale-110 fill-current' : 'group-hover:scale-125'
-                      }`}
-                    />
-                  </div>
-                </div>
-
-                <h3
-                  className="text-xl font-bold mt-1.5 transition-colors duration-200"
-                  style={{ color: isLit ? p.accent : undefined }}
+                <button
+                  type="button"
+                  onClick={() => handleSelectProject(p.id)}
+                  className="w-full text-left"
                 >
-                  {p.title}
-                </h3>
-
-                <p className="text-xs leading-relaxed mt-1.5" style={{ color: 'var(--text-muted)' }}>
-                  {p.description}
-                </p>
-
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  {p.tech.map((t) => (
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      key={t}
-                      className="px-2 py-0.5 rounded-md border font-mono text-[10px] transition-colors duration-200"
+                      className="font-mono-tech text-[11px] font-semibold"
+                      style={{ color: p.accent }}
+                    >
+                      {p.index} / {p.category}
+                    </span>
+                    <span
+                      className="w-7 h-7 rounded-full flex items-center justify-center"
                       style={{
-                        borderColor: isLit ? `${p.accent}66` : 'var(--border)',
-                        color: isLit ? p.accent : 'var(--text-muted)'
+                        background: isActive ? p.accent : 'transparent',
+                        color: isActive ? '#fff' : 'var(--text-muted)'
                       }}
                     >
-                      {t}
+                      <Play className="w-3.5 h-3.5" />
                     </span>
-                  ))}
-                </div>
-
-                {isActive && (
-                  <div
-                    className="inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold"
-                    style={{ background: `${p.accent}22`, color: p.accent }}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full animate-ping" style={{ background: p.accent }} />
-                    <span>ACTIVE IN LIVE STAGE</span>
                   </div>
-                )}
-              </button>
+
+                  <h3
+                    className="text-lg font-bold mt-2"
+                    style={{ color: isActive ? p.accent : 'var(--text)' }}
+                  >
+                    {p.title}
+                  </h3>
+                  <p
+                    className="text-xs leading-relaxed mt-1.5"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {p.description}
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {p.tech.map((t) => (
+                      <span
+                        key={t}
+                        className="px-2 py-0.5 rounded-md border font-mono-tech text-[10px]"
+                        style={{
+                          borderColor: isActive
+                            ? `${p.accent}66`
+                            : 'var(--border)',
+                          color: isActive ? p.accent : 'var(--text-muted)'
+                        }}
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+
+                <div
+                  className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <span
+                    className={`text-[10px] font-mono-tech ${
+                      isActive ? 'font-semibold' : ''
+                    }`}
+                    style={{ color: isActive ? p.accent : 'var(--text-muted)' }}
+                  >
+                    {isActive ? '● ACTIVE IN STAGE' : 'Click card to load'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCaseStudy(p.id)}
+                    className="text-[11px] font-mono-tech underline-offset-4 hover:underline"
+                    style={{ color: p.accent }}
+                  >
+                    Case Study →
+                  </button>
+                </div>
+              </div>
             );
           })}
         </div>
 
-        <div className="lg:col-span-7 atelier-card rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col min-h-[350px] sm:min-h-[460px]">
+        <div className="lg:col-span-7 glass-card rounded-3xl flex flex-col overflow-hidden min-h-[440px]">
           <div
-            className="px-3.5 sm:px-4 py-2.5 sm:py-3 border-b flex flex-wrap items-center justify-between gap-2"
-            style={{ borderColor: 'var(--border)', background: 'var(--bg-elevated)' }}
+            className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2"
+            style={{
+              borderColor: 'var(--border)',
+              background: 'var(--bg-elevated)'
+            }}
           >
-            <span id="stageTitle" className="font-mono text-xs font-semibold truncate" style={{ color: activeProject.accent }}>
-              {activeProject.title} — Live Stage
-            </span>
-            <div className="flex items-center gap-2">
-              <div className="hidden sm:flex items-center p-1 rounded-lg border" style={{ borderColor: 'var(--border)' }}>
-                <button
-                  type="button"
-                  onClick={() => setViewport('desktop')}
-                  className={`vp-btn px-2 py-1 rounded text-xs font-mono ${viewport === 'desktop' ? 'accent-btn font-semibold' : ''
-                    }`}
-                  style={{ color: viewport === 'desktop' ? '' : 'var(--text-muted)' }}
-                >
-                  Desktop
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewport('mobile')}
-                  className={`vp-btn px-2 py-1 rounded text-xs font-mono ${viewport === 'mobile' ? 'accent-btn font-semibold' : ''
-                    }`}
-                  style={{ color: viewport === 'mobile' ? '' : 'var(--text-muted)' }}
-                >
-                  Mobile
-                </button>
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="flex gap-1.5 shrink-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
               </div>
+              <span
+                id="stageTitle"
+                className="font-mono-tech text-xs font-semibold truncate"
+                style={{ color: active.accent }}
+              >
+                {active.title} — Live Stage
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                id="openCaseStudyBtn"
+                type="button"
+                onClick={() => onOpenCaseStudy(active.id)}
+                className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tech border transition hover:opacity-80"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--accent)',
+                  background: 'var(--accent-soft)'
+                }}
+              >
+                Case Study
+              </button>
+
+              <div
+                className="hidden sm:flex items-center p-0.5 rounded-lg border"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                {VIEWPORTS.map((vp) => {
+                  const isVp = vp.id === viewport;
+                  return (
+                    <button
+                      key={vp.id}
+                      type="button"
+                      onClick={() => setViewport(vp.id)}
+                      className={`vp-btn px-2 py-1 rounded text-[11px] font-mono-tech ${
+                        isVp ? 'accent-btn font-semibold' : ''
+                      }`}
+                      style={isVp ? undefined : { color: 'var(--text-muted)' }}
+                    >
+                      {vp.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                id="reloadIframeBtn"
+                type="button"
+                onClick={handleReload}
+                title="Reload preview"
+                aria-label="Reload preview"
+                className="p-1.5 rounded-lg border hover:opacity-80"
+                style={{
+                  borderColor: 'var(--border)',
+                  color: 'var(--text-muted)'
+                }}
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
 
               <a
                 id="stageOpenLink"
-                href={activeProject.url}
+                href={active.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-mono font-semibold accent-btn shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tech font-semibold accent-btn"
               >
-                Open Site <ExternalLink className="w-3 h-3" />
+                Open <ExternalLink className="w-3 h-3" />
               </a>
             </div>
           </div>
 
-          <div className="flex-1 p-2 sm:p-3 flex items-center justify-center bg-black/30">
-            <iframe
-              id="stageIframe"
-              title="Live Project Stage"
-              src={activeProject.url}
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-              className="h-[300px] sm:h-[420px] w-full rounded-xl bg-white border transition-all duration-300"
+          <div
+            className="px-4 py-1.5 border-b font-mono-tech text-[11px] flex items-center gap-2 truncate"
+            style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
+          >
+            <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
+            <span id="stageUrl" className="truncate">
+              {active.url}
+            </span>
+          </div>
+
+          <div className="relative flex-1 p-3 flex items-center justify-center bg-black/25">
+            <div
+              id="iframeLoader"
+              className="absolute inset-3 rounded-xl flex flex-col items-center justify-center gap-3 z-10 pointer-events-none transition-opacity duration-300"
               style={{
-                maxWidth: viewport === 'mobile' ? '375px' : '100%',
-                borderColor: 'var(--border)'
+                background: 'var(--bg-elevated)',
+                opacity: loading ? 1 : 0
+              }}
+            >
+              <div className="w-40 h-2 rounded-full shimmer-bar" />
+              <span
+                className="font-mono-tech text-xs"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Loading live deployment…
+              </span>
+            </div>
+
+            <iframe
+              key={`${active.id}-${reloadKey}`}
+              id="stageIframe"
+              src={active.url}
+              title="Live Project Stage"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              onLoad={() => setLoading(false)}
+              className="h-[380px] sm:h-[420px] w-full rounded-xl bg-white border transition-all duration-300"
+              style={{
+                borderColor: 'var(--border)',
+                maxWidth: vpConfig.maxWidth
               }}
             />
           </div>

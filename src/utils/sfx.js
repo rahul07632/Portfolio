@@ -1,18 +1,9 @@
 /**
  * Theme-Adaptive Interactive Sound Effects (SFX) Engine (Web Audio API)
- * - 100% Synthesized in real-time (0 KB audio files, 0ms lag)
- * - Automatically changes sound character based on active theme!
- *
- * 🌙 DARK MODE:
- *   • Hover: Futuristic Cyber-Arcade Laser Blip (8-bit sci-fi tech chirp)
- *   • Click: Cyber-Spring Punch / Sci-Fi Energy Coin Blip
- *
- * ☀️ LIGHT MODE:
- *   • Hover: Cute Funny Cartoon Bubble Pop / Water Droplet (cheerful cartoon bloop)
- *   • Click: Hilarious Cartoon Spring "Boing" / Rubber Squeak
- *
- * - Switch sound: Satisfying heavy mechanical switch / lamp cord "CLACK!"
- * - Global mute/unmute control from Navbar
+ * - 100% synthesized in real-time (0 KB audio files, 0ms lag)
+ * - Dark Mode: Cyber-Arcade laser blips & power dings
+ * - Light Mode: Cartoon bubble pop & spring boing
+ * - Pull-cord clack, pulse sub-bass boom & terminal beep
  */
 
 let sfxCtx = null;
@@ -52,8 +43,8 @@ export function setSfxTheme(theme) {
   }
 }
 
-export function toggleSfx() {
-  sfxMuted = !sfxMuted;
+export function setSfxMuted(muted) {
+  sfxMuted = Boolean(muted);
   try {
     localStorage.setItem('rv_sfx_muted', sfxMuted ? 'true' : 'false');
   } catch {}
@@ -63,11 +54,15 @@ export function toggleSfx() {
   }
 }
 
+export function toggleSfx() {
+  setSfxMuted(!sfxMuted);
+}
+
 export function isSfxMuted() {
   return sfxMuted;
 }
 
-function getAudioContext() {
+export function getAudioContext() {
   if (typeof window === 'undefined') return null;
   if (!sfxCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -81,33 +76,29 @@ function getAudioContext() {
   return sfxCtx;
 }
 
-// 💡 Heavy Mechanical Light Switch / Pull-Cord "CLACK!"
 export function playSwitchSound() {
   if (sfxMuted) return;
   const ctx = getAudioContext();
   if (!ctx) return;
-
   const t = ctx.currentTime;
 
-  // Sharp mechanical spring impact (high snap)
   const snap = ctx.createOscillator();
   const snapGain = ctx.createGain();
   snap.type = 'triangle';
   snap.frequency.setValueAtTime(2400, t);
-  snap.frequency.exponentialRampToValueAtTime(300, t + 0.02);
+  snap.frequency.exponentialRampToValueAtTime(300, t + 0.022);
   snapGain.gain.setValueAtTime(0.001, t);
-  snapGain.gain.linearRampToValueAtTime(0.12, t + 0.003);
-  snapGain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+  snapGain.gain.linearRampToValueAtTime(0.14, t + 0.003);
+  snapGain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
 
-  // Heavy tactile body thump (low clack resonance)
   const thump = ctx.createOscillator();
   const thumpGain = ctx.createGain();
   thump.type = 'square';
   thump.frequency.setValueAtTime(180, t + 0.015);
-  thump.frequency.exponentialRampToValueAtTime(70, t + 0.07);
+  thump.frequency.exponentialRampToValueAtTime(65, t + 0.08);
   thumpGain.gain.setValueAtTime(0.001, t + 0.015);
-  thumpGain.gain.linearRampToValueAtTime(0.09, t + 0.022);
-  thumpGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  thumpGain.gain.linearRampToValueAtTime(0.11, t + 0.022);
+  thumpGain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
 
   snap.connect(snapGain);
   snapGain.connect(ctx.destination);
@@ -117,82 +108,71 @@ export function playSwitchSound() {
   snap.start(t);
   snap.stop(t + 0.05);
   thump.start(t + 0.015);
-  thump.stop(t + 0.1);
+  thump.stop(t + 0.11);
 }
 
-// 🎛️ Theme-Adaptive Hover Sound
 export function playHoverSound() {
   if (sfxMuted) return;
   const now = Date.now();
-  if (now - lastHoverTime < 60) return;
+  if (now - lastHoverTime < 65) return;
   lastHoverTime = now;
 
   const ctx = getAudioContext();
   if (!ctx) return;
-
   const t = ctx.currentTime;
 
   if (activeTheme === 'dark') {
-    // 🌙 Dark Mode: Sci-Fi Cyber-Arcade Laser Blip
-    const freq = DARK_CYBER_FREQS[bubbleStep % DARK_CYBER_FREQS.length];
-    bubbleStep++;
-
+    const freq = DARK_CYBER_FREQS[bubbleStep++ % DARK_CYBER_FREQS.length];
     const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
 
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(freq * 1.4, t);
     osc.frequency.exponentialRampToValueAtTime(freq * 0.7, t + 0.035);
 
-    const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(2200, t);
     filter.Q.setValueAtTime(4.0, t);
 
     gain.gain.setValueAtTime(0.001, t);
-    gain.gain.linearRampToValueAtTime(0.045, t + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    gain.gain.linearRampToValueAtTime(0.04, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
 
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start(t);
-    osc.stop(t + 0.045);
+    osc.stop(t + 0.046);
   } else {
-    // ☀️ Light Mode: Cute Funny Cartoon Bubble Pop / Waterdrop
-    const freq = LIGHT_SCALE[bubbleStep % LIGHT_SCALE.length];
-    bubbleStep++;
-
+    const freq = LIGHT_SCALE[bubbleStep++ % LIGHT_SCALE.length];
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq * 0.85, t);
-    osc.frequency.exponentialRampToValueAtTime(freq * 1.35, t + 0.035);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.38, t + 0.036);
 
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.05, t + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    gain.gain.linearRampToValueAtTime(0.055, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.048);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start(t);
-    osc.stop(t + 0.05);
+    osc.stop(t + 0.052);
   }
 }
 
-// 🔘 Theme-Adaptive Click Sound
 export function playClickSound() {
   if (sfxMuted) return;
   const ctx = getAudioContext();
   if (!ctx) return;
-
   const t = ctx.currentTime;
 
   if (activeTheme === 'dark') {
-    // 🌙 Dark Mode: Cyber Punch / Retro 8-bit Power Ding
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -206,8 +186,8 @@ export function playClickSound() {
     osc2.frequency.setValueAtTime(660, t + 0.03);
 
     gain.gain.setValueAtTime(0.001, t);
-    gain.gain.linearRampToValueAtTime(0.07, t + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    gain.gain.linearRampToValueAtTime(0.065, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.125);
 
     osc1.connect(gain);
     osc2.connect(gain);
@@ -218,66 +198,104 @@ export function playClickSound() {
     osc2.start(t);
     osc2.stop(t + 0.13);
   } else {
-    // ☀️ Light Mode: Hilarious Cartoon Spring "Boing"
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(320, t);
-    osc.frequency.exponentialRampToValueAtTime(900, t + 0.06);
-    osc.frequency.linearRampToValueAtTime(620, t + 0.09);
-    osc.frequency.linearRampToValueAtTime(820, t + 0.13);
+    osc.frequency.exponentialRampToValueAtTime(920, t + 0.06);
+    osc.frequency.linearRampToValueAtTime(610, t + 0.095);
+    osc.frequency.linearRampToValueAtTime(830, t + 0.135);
 
     gain.gain.setValueAtTime(0.001, t);
     gain.gain.linearRampToValueAtTime(0.09, t + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start(t);
-    osc.stop(t + 0.17);
+    osc.stop(t + 0.18);
   }
 }
 
-// 🌓 Sci-Fi Theme Switch Sound
 export function playThemeSwitchSound(newTheme) {
-  setSfxTheme(newTheme);
   if (sfxMuted) return;
   const ctx = getAudioContext();
   if (!ctx) return;
-
   const t = ctx.currentTime;
+
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
 
   if (newTheme === 'dark') {
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(740, t);
-    osc.frequency.exponentialRampToValueAtTime(220, t + 0.18);
-    gain.gain.setValueAtTime(0.05, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    osc.frequency.exponentialRampToValueAtTime(190, t + 0.22);
+    gain.gain.setValueAtTime(0.055, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
   } else {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(392, t);
-    osc.frequency.exponentialRampToValueAtTime(880, t + 0.18);
-    gain.gain.setValueAtTime(0.06, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    osc.frequency.exponentialRampToValueAtTime(980, t + 0.22);
+    gain.gain.setValueAtTime(0.068, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
   }
 
   osc.connect(gain);
   gain.connect(ctx.destination);
 
   osc.start(t);
-  osc.stop(t + 0.22);
+  osc.stop(t + 0.26);
 }
 
-// Global Event Listeners for Automatic Hover & Click Sounds on interactive elements
+export function playPulseBoom() {
+  if (sfxMuted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(155, t);
+  osc.frequency.exponentialRampToValueAtTime(36, t + 0.42);
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.linearRampToValueAtTime(0.24, t + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(t);
+  osc.stop(t + 0.5);
+}
+
+export function playTermBeep() {
+  if (sfxMuted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(620, t);
+  gain.gain.setValueAtTime(0.025, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(t);
+  osc.stop(t + 0.04);
+}
+
 export function attachGlobalSfxListeners() {
   if (typeof window === 'undefined') return () => {};
 
   const interactiveSelector =
-    'button, a, [role="button"], input, textarea, select, .atelier-card, .nav-pill-btn, .magnetic-btn, .social-icon-btn, .interactive-input';
+    'button, a, [role="button"], input, textarea, .glass-card';
 
   const handleMouseOver = (e) => {
     if (e.target?.closest?.(interactiveSelector)) {
